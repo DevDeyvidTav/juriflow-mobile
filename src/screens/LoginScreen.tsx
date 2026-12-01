@@ -8,7 +8,7 @@ import { colors } from '../theme/colors';
 import { useSession } from '../state/session';
 
 export function LoginScreen() {
-  const { signIn } = useSession();
+  const { signIn, expired } = useSession();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -37,6 +37,12 @@ export function LoginScreen() {
         <View style={styles.card}>
           <Text style={styles.title}>Bem-vindo de volta</Text>
           <Text style={styles.hint}>Entre com o mesmo usuário do sistema</Text>
+          {expired ? (
+            <Notice
+              text="Sua sessão expirou. Entre novamente para continuar o envio dos cadastros — nada foi perdido neste aparelho."
+              tone="error"
+            />
+          ) : null}
           {error ? <Notice text={error} tone="error" /> : null}
           <TextField label="E-mail" value={email} onChangeText={setEmail} placeholder="seu@email.com" keyboard="email-address" />
           <TextField label="Senha" value={password} onChangeText={setPassword} placeholder="Sua senha" secure />

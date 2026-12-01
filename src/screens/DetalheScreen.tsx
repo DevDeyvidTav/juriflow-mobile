@@ -35,7 +35,7 @@ export function DetalheScreen({ id, onBack }: { id: string; onBack: () => void }
     <ScrollView contentContainerStyle={styles.pad}>
       <Text style={styles.title}>{item.payload.name}</Text>
       <Badge status={item.status} />
-      <Text style={styles.meta}>Kanban: {item.kanbanName}</Text>
+      <Text style={styles.meta}>Setor: {item.kanbanName}</Text>
       <Text style={styles.meta}>Colaborador: {item.userName}</Text>
       <Text style={styles.meta}>Guardado em: {formatWhen(item.savedAt)}</Text>
       {item.remoteId ? <Text style={styles.meta}>Id na nuvem: {item.remoteId}</Text> : null}
@@ -50,13 +50,24 @@ export function DetalheScreen({ id, onBack }: { id: string; onBack: () => void }
         <Text style={styles.label}>Comentário</Text>
         <Text style={styles.value}>{item.comment?.trim() || '—'}</Text>
       </View>
-      <Text style={styles.label}>Anexos ({item.files.length})</Text>
-      {item.files.length === 0 ? <Text style={styles.meta}>Nenhum arquivo.</Text> : null}
-      {item.files.map((file) => (
-        <Text key={file.id} style={styles.value}>
-          {file.label}: {file.name} {file.remoteId ? '· enviado' : '· local'}
-        </Text>
-      ))}
+      {(() => {
+        const sent = item.files.filter((f) => f.remoteId).length;
+        const pending = item.files.length - sent;
+        return (
+          <>
+            <Text style={styles.label}>
+              Anexos ({item.files.length}) — {sent} enviado{sent === 1 ? '' : 's'}
+              {pending > 0 ? `, ${pending} aguardando envio` : ''}
+            </Text>
+            {item.files.length === 0 ? <Text style={styles.meta}>Nenhum arquivo.</Text> : null}
+            {item.files.map((file) => (
+              <Text key={file.id} style={[styles.value, !file.remoteId ? styles.pendingFile : null]}>
+                {file.label}: {file.name} {file.remoteId ? '· enviado ✓' : '· AGUARDANDO ENVIO'}
+              </Text>
+            ))}
+          </>
+        );
+      })()}
       {canRetry ? (
         <Button
           label={queue.online ? 'Tentar sincronizar' : 'Sem internet para sincronizar'}
@@ -104,5 +115,8 @@ const styles = StyleSheet.create({
   value: {
     color: colors.text,
     fontSize: 15,
+  },
+  pendingFile: {
+    color: '#F59E0B',
   },
 });

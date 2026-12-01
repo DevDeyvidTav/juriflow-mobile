@@ -118,7 +118,8 @@ describe('fila de sincronização', () => {
     expect(failed?.status).toBe('error');
     expect(failed?.remoteId).toBe('remote-local-1');
     expect(failed?.files.find((entry) => entry.id === 'a')?.remoteId).toBe('att-a');
-    expect(failed?.error).toBe('falha no arquivo');
+    expect(failed?.error).toContain('anexo(s) pendente(s)');
+    expect(failed?.error).toContain('falha no arquivo');
 
     fake.failFile('');
     await syncById(store, fake.api, 'local-1');
