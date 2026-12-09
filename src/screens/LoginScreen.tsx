@@ -44,9 +44,16 @@ export function LoginScreen() {
             />
           ) : null}
           {error ? <Notice text={error} tone="error" /> : null}
-          <TextField label="E-mail" value={email} onChangeText={setEmail} placeholder="seu@email.com" keyboard="email-address" />
-          <TextField label="Senha" value={password} onChangeText={setPassword} placeholder="Sua senha" secure />
-          <Button label={loading ? 'Entrando...' : 'Entrar'} onPress={submit} disabled={loading || !email.trim() || !password} />
+          <TextField
+            testID="login_email"
+            label="E-mail"
+            value={email}
+            onChangeText={setEmail}
+            placeholder="seu@email.com"
+            keyboard="email-address"
+          />
+          <TextField testID="login_password" label="Senha" value={password} onChangeText={setPassword} placeholder="Sua senha" secure />
+          <Button testID="login_submit" label={loading ? 'Entrando...' : 'Entrar'} onPress={submit} disabled={loading || !email.trim() || !password} />
         </View>
       </KeyboardAvoidingView>
     </Screen>

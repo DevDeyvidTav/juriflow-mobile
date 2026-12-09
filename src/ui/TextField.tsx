@@ -12,6 +12,7 @@ type Props = {
   secure?: boolean;
   multiline?: boolean;
   keyboard?: TextInputProps['keyboardType'];
+  testID?: string;
 };
 
 export function FieldLabel({ children, required }: { children: ReactNode; required?: boolean }) {
@@ -32,6 +33,7 @@ export function TextField({
   secure,
   multiline,
   keyboard,
+  testID,
 }: Props) {
   const [hidden, setHidden] = useState(true);
   return (
@@ -39,6 +41,7 @@ export function TextField({
       <FieldLabel required={required}>{label}</FieldLabel>
       <View style={styles.field}>
         <TextInput
+          testID={testID}
           value={value}
           onChangeText={onChangeText}
           placeholder={placeholder}

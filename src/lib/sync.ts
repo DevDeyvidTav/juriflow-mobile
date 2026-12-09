@@ -82,14 +82,17 @@ export async function syncById(
 
     const done = await store.get(id);
     if (!done) return;
-    if (failures.length > 0) {
-      const pending = done.files.filter((f) => !f.remoteId).length;
+    const pendingFiles = done.files.filter((f) => !f.remoteId);
+    if (failures.length > 0 || pendingFiles.length > 0) {
       const summary = failures.slice(0, 2).join(' · ');
       await store.save({
         ...done,
         status: 'error',
         remoteId,
-        error: `${pending} anexo(s) pendente(s) de envio. ${summary}`,
+        error:
+          failures.length > 0
+            ? `${pendingFiles.length} anexo(s) pendente(s) de envio. ${summary}`
+            : `${pendingFiles.length} anexo(s) pendente(s) de envio.`,
       });
       await onUpdate?.();
       return;

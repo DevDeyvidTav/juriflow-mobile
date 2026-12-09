@@ -54,7 +54,7 @@ export function MainScreen() {
         <>
           <View style={styles.tabs}>
             <TabButton label="Novo cadastro" active={tab === 'cadastro'} onPress={() => setTab('cadastro')} />
-            <TabButton label="Histórico" active={tab === 'fila'} onPress={() => setTab('fila')} />
+            <TabButton testID="tab_fila" label="Histórico" active={tab === 'fila'} onPress={() => setTab('fila')} />
           </View>
           {tab === 'cadastro' ? (
             <CadastroScreen onSaved={() => setTab('fila')} />
@@ -67,9 +67,19 @@ export function MainScreen() {
   );
 }
 
-function TabButton({ label, active, onPress }: { label: string; active: boolean; onPress: () => void }) {
+function TabButton({
+  label,
+  active,
+  onPress,
+  testID,
+}: {
+  label: string;
+  active: boolean;
+  onPress: () => void;
+  testID?: string;
+}) {
   return (
-    <Pressable onPress={onPress} style={[styles.tab, active ? styles.tabOn : null]}>
+    <Pressable testID={testID} onPress={onPress} style={[styles.tab, active ? styles.tabOn : null]}>
       <Text style={[styles.tabText, active ? styles.tabTextOn : null]}>{label}</Text>
     </Pressable>
   );

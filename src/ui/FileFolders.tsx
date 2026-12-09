@@ -75,7 +75,13 @@ export function FileFolders({ folders, files, onAdd, onRemove }: Props) {
                   <View style={styles.actions}>
                     <AddButton icon="camera" label="Foto" disabled={!canAdd} onPress={() => onAdd(folder, 'camera')} />
                     <AddButton icon="images" label="Galeria" disabled={!canAdd} onPress={() => onAdd(folder, 'library')} />
-                    <AddButton icon="document-attach-outline" label="Arquivo" disabled={!canAdd} onPress={() => onAdd(folder, 'file')} />
+                    <AddButton
+                      testID="attach_file"
+                      icon="document-attach-outline"
+                      label="Arquivo"
+                      disabled={!canAdd}
+                      onPress={() => onAdd(folder, 'file')}
+                    />
                   </View>
                 </View>
               ) : null}
@@ -92,14 +98,17 @@ function AddButton({
   label,
   disabled,
   onPress,
+  testID,
 }: {
   icon: keyof typeof Ionicons.glyphMap;
   label: string;
   disabled: boolean;
   onPress: () => void;
+  testID?: string;
 }) {
   return (
     <Pressable
+      testID={testID}
       onPress={onPress}
       disabled={disabled}
       accessibilityRole="button"

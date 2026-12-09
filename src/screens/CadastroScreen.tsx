@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { deleteCadastroFiles, keepFile } from '../data/files';
+import { persistDraftFiles } from '../lib/stored-files';
 import { pickDocument, pickFromCamera, pickFromLibrary, type PickedFile } from '../data/pick-file';
 import { attachmentSlots, canAddFile, fileProblem, folderLimit, isHealthBenefit } from '../lib/benefits';
 import { findSameCpf } from '../lib/duplicate';
@@ -8,7 +9,7 @@ import { createId } from '../lib/id';
 import { maskCpf, maskDate, maskDateTime, maskPhone } from '../lib/masks';
 import { buildPayload } from '../lib/payload';
 import { isFieldRequired } from '../lib/required';
-import { emptyForm, type Cadastro, type FormState, type LocalFile } from '../lib/types';
+import { emptyForm, type Cadastro, type FormState } from '../lib/types';
 import { validateForm } from '../lib/validate';
 import { useQueue } from '../state/queue';
 import { useSession } from '../state/session';
@@ -121,19 +122,7 @@ export function CadastroScreen({ onSaved }: { onSaved: () => void }) {
     setSaving(true);
     const id = createId();
     try {
-      const stored: LocalFile[] = [];
-      for (const group of Object.values(files)) {
-        for (const file of group) {
-          const fileId = createId();
-          stored.push({
-            id: fileId,
-            label: file.label,
-            name: file.name,
-            mime: file.mime,
-            uri: await keepFile(id, fileId, file.uri, file.name),
-          });
-        }
-      }
+      const stored = await persistDraftFiles(id, files, keepFile);
       const item: Cadastro = {
         id,
         status: 'pending',
@@ -199,6 +188,7 @@ export function CadastroScreen({ onSaved }: { onSaved: () => void }) {
             ) : (
               <TextField
                 key={field.key}
+                testID={field.key === 'name' ? 'cadastro_name' : field.key === 'cpf' ? 'cadastro_cpf' : undefined}
                 label={field.label}
                 required={req(field.key)}
                 value={form[field.key]}
@@ -313,7 +303,12 @@ export function CadastroScreen({ onSaved }: { onSaved: () => void }) {
         />
       ) : null}
 
-      <Button label={saving ? 'Guardando...' : 'Guardar cadastro'} onPress={submit} disabled={saving || !queue.ready} />
+      <Button
+        testID="cadastro_save"
+        label={saving ? 'Guardando...' : 'Guardar cadastro'}
+        onPress={submit}
+        disabled={saving || !queue.ready}
+      />
       <Button label="Limpar formulário" tone="ghost" onPress={clearForm} />
 
       <Modal visible={askComment} transparent animationType="fade" onRequestClose={() => setAskComment(false)}>
@@ -324,6 +319,7 @@ export function CadastroScreen({ onSaved }: { onSaved: () => void }) {
               O comentário é obrigatório. Ao confirmar, o cadastro entra na fila e o texto sobe com o cliente.
             </Text>
             <TextInput
+              testID="cadastro_comment"
               autoFocus
               multiline
               value={comment}
@@ -333,7 +329,12 @@ export function CadastroScreen({ onSaved }: { onSaved: () => void }) {
               style={styles.comment}
             />
             <View style={styles.actions}>
-              <Button label="Cadastrar cliente" onPress={() => void confirmComment()} disabled={!comment.trim() || saving} />
+              <Button
+                testID="cadastro_confirm"
+                label="Cadastrar cliente"
+                onPress={() => void confirmComment()}
+                disabled={!comment.trim() || saving}
+              />
               <Button label="Voltar" tone="ghost" onPress={() => setAskComment(false)} />
             </View>
           </Pressable>

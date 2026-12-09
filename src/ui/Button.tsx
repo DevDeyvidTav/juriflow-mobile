@@ -6,11 +6,13 @@ type Props = {
   onPress: () => void;
   disabled?: boolean;
   tone?: 'primary' | 'ghost' | 'danger';
+  testID?: string;
 };
 
-export function Button({ label, onPress, disabled, tone = 'primary' }: Props) {
+export function Button({ label, onPress, disabled, tone = 'primary', testID }: Props) {
   return (
     <Pressable
+      testID={testID}
       onPress={onPress}
       disabled={disabled}
       style={[styles.base, styles[tone], disabled ? styles.disabled : null]}

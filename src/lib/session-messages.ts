@@ -1,0 +1,1 @@
+export const SESSION_EXPIRED_MESSAGE = 'Sessão expirada. Entre novamente no aplicativo.';

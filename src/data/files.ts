@@ -18,7 +18,13 @@ export async function deleteCadastroFiles(cadastroId: string): Promise<void> {
 }
 
 export async function fileSize(uri: string): Promise<number> {
-  const info = await FileSystem.getInfoAsync(uri);
-  if (!info.exists || !('size' in info)) return 0;
+  const info = await getUploadFileInfo(uri);
+  if (!info.exists) return 0;
   return info.size ?? 0;
+}
+
+export async function getUploadFileInfo(uri: string): Promise<{ exists: boolean; size?: number }> {
+  const info = await FileSystem.getInfoAsync(uri);
+  if (!info.exists) return { exists: false };
+  return { exists: true, size: 'size' in info ? info.size : undefined };
 }
