@@ -7,6 +7,7 @@ import { useQueue } from '../state/queue';
 import { useSession } from '../state/session';
 import { colors } from '../theme/colors';
 import { Header } from '../ui/Header';
+import { Notice } from '../ui/Notice';
 import { Screen } from '../ui/Screen';
 import { UpdateToast } from '../ui/UpdateToast';
 import type { HistoryRow } from '../lib/history';
@@ -44,6 +45,14 @@ export function MainScreen() {
         onSync={() => void queue.syncNow()}
         onLogout={() => void signOut()}
       />
+      {queue.storeError ? (
+        <View style={styles.storeError}>
+          <Notice
+            tone="error"
+            text={`Armazenamento local indisponível. Feche o JuriFlow (não só minimizar) e abra de novo. Detalhe: ${queue.storeError}`}
+          />
+        </View>
+      ) : null}
       {openRow ? (
         openRow.localId ? (
           <DetalheScreen id={openRow.localId} onBack={() => setOpenRow(null)} />
@@ -86,6 +95,10 @@ function TabButton({
 }
 
 const styles = StyleSheet.create({
+  storeError: {
+    paddingHorizontal: 16,
+    paddingTop: 8,
+  },
   tabs: {
     flexDirection: 'row',
     gap: 8,

@@ -10,6 +10,7 @@ const EMPTY_CATALOG: Catalog = { kanbans: [], benefits: [] };
 
 type QueueApi = {
   ready: boolean;
+  storeError: string;
   online: boolean;
   syncing: boolean;
   catalogLoading: boolean;
@@ -32,6 +33,7 @@ export function QueueProvider({ session, children }: { session: Session; childre
   const [catalog, setCatalog] = useState<Catalog>(EMPTY_CATALOG);
   const [catalogLoading, setCatalogLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
+  const [storeError, setStoreError] = useState('');
   const running = useRef(false);
   const storeRef = useRef<AppStore | null>(null);
 
@@ -42,18 +44,30 @@ export function QueueProvider({ session, children }: { session: Session; childre
 
   useEffect(() => {
     let alive = true;
-    openStore().then(async (opened) => {
-      await recoverStuck(opened);
-      if (!alive) return;
-      storeRef.current = opened;
-      setStore(opened);
-      await reload(opened);
-      const [cached, cachedHistory] = await Promise.all([opened.readCatalog(), opened.readHistory()]);
-      if (!alive) return;
-      if (cached) setCatalog(cached);
-      if (cached?.benefits.length) setCatalogLoading(false);
-      setHistory(cachedHistory);
-    });
+    setStoreError('');
+    openStore()
+      .then(async (opened) => {
+        await recoverStuck(opened);
+        if (!alive) return;
+        storeRef.current = opened;
+        setStore(opened);
+        await reload(opened);
+        const cached = await opened.readCatalog();
+        const cachedHistory = await opened.readHistory();
+        if (!alive) return;
+        if (cached) setCatalog(cached);
+        if (cached?.benefits.length) setCatalogLoading(false);
+        setHistory(cachedHistory);
+      })
+      .catch((error) => {
+        if (!alive) return;
+        const text =
+          error instanceof Error && error.message
+            ? error.message
+            : 'Não foi possível abrir o armazenamento local. Feche o app por completo e abra de novo.';
+        setStoreError(text);
+        setCatalogLoading(false);
+      });
     return () => {
       alive = false;
     };
@@ -155,6 +169,7 @@ export function QueueProvider({ session, children }: { session: Session; childre
     <QueueContext.Provider
       value={{
         ready: Boolean(store),
+        storeError,
         online,
         syncing,
         catalogLoading,
