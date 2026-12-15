@@ -73,16 +73,45 @@ type FormDataLike = {
   append(name: string, value: unknown, filename?: string): void;
 };
 
+/** Hermes/RN não aceita `new Blob([Uint8Array])`; Node e web aceitam. */
+export function canMaterializeUploadBlob(): boolean {
+  if (typeof Blob === 'undefined') return false;
+  try {
+    new Blob([new Uint8Array([1])], { type: 'application/octet-stream' });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+type ReactNativeFormFile = {
+  uri: string;
+  name: string;
+  type: string;
+};
+
+function uploadFilePart(mime: string, file: LocalFile, bytes: Uint8Array): Blob | ReactNativeFormFile {
+  if (canMaterializeUploadBlob()) {
+    return new Blob([bytes], { type: mime });
+  }
+  return { uri: file.uri, name: file.name, type: mime };
+}
+
 /**
- * Envia via fetch com o arquivo materializado (Blob + filename).
- * Só `{ uri, name, type }` no FormData não garante bytes no servidor (uploadAsync / fetch nativo).
+ * Multipart via fetch: Blob onde o runtime suporta; senão `{ uri, name, type }` (padrão RN).
+ * Arquivos ficam na pasta privada (`documentDirectory`) com nome no campo `name`.
  */
 export function createFetchMultipartTransport(formDataFactory: () => FormDataLike = () => new FormData()): UploadTransport {
   return async ({ url, token, file }) => {
-    const bytes = await readFileBytes(file.uri);
     const mime = file.mime || 'application/octet-stream';
+    const bytes = await readFileBytes(file.uri);
+    const part = uploadFilePart(mime, file, bytes);
     const body = formDataFactory();
-    body.append('file', new Blob([bytes], { type: mime }), file.name);
+    if (part instanceof Blob) {
+      body.append('file', part, file.name);
+    } else {
+      body.append('file', part);
+    }
     if (file.label?.trim()) {
       body.append('documentLabel', file.label.trim());
     }
