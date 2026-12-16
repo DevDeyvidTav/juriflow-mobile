@@ -1,0 +1,78 @@
+# E2E no APK instalado (com.juriflow.cadastro), não Expo Go.
+# Pré-requisito: .\scripts\start-e2e-env.ps1
+appId: com.juriflow.cadastro
+---
+- launchApp:
+    clearState: false
+- runFlow:
+    when:
+      visible: "Bem-vindo de volta"
+    file: login.yaml
+    env:
+      TEST_EMAIL: ${TEST_EMAIL}
+      TEST_PASSWORD: ${TEST_PASSWORD}
+- extendedWaitUntil:
+    visible: "Novo cadastro"
+    timeout: 120000
+- tapOn: "Novo cadastro"
+- extendedWaitUntil:
+    visible: "Cadastro de Cliente"
+    timeout: 30000
+- tapOn:
+    id: cadastro_name
+- inputText: "TESTE MAESTRO E2E"
+- tapOn:
+    id: cadastro_cpf
+- inputText: "11144477735"
+- runFlow:
+    file: cadastro-preencher-obrigatorios.yaml
+- scrollUntilVisible:
+    element:
+      text: "Arquivos do cliente"
+    optional: true
+- runFlow:
+    when:
+      visible: "Arquivos do cliente"
+    commands:
+      - scrollUntilVisible:
+          element:
+            text: "0 arquivos"
+          direction: DOWN
+          optional: true
+      - tapOn:
+          text: "0 arquivos"
+          index: 0
+      - tapOn:
+          id: attach_file
+      - extendedWaitUntil:
+          visible: "e2e-rg.pdf"
+          timeout: 25000
+          optional: true
+      - tapOn:
+          text: "e2e-rg.pdf"
+          optional: true
+      - tapOn:
+          text: "Download"
+          optional: true
+      - tapOn:
+          text: "e2e-rg.pdf"
+          optional: true
+- scrollUntilVisible:
+    element:
+      text: "Guardar cadastro"
+- tapOn: "Guardar cadastro"
+- extendedWaitUntil:
+    visible: "anexar um coment"
+    timeout: 20000
+- tapOn:
+    id: cadastro_comment
+- inputText: "Teste E2E Maestro com anexo no APK instalado."
+- tapOn:
+    id: cadastro_confirm
+- extendedWaitUntil:
+    visible: "Histórico"
+    timeout: 30000
+- tapOn: "Histórico"
+- extendedWaitUntil:
+    visible: "Sincronizado"
+    timeout: 180000

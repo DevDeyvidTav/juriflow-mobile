@@ -1,0 +1,66 @@
+appId: com.juriflow.cadastro
+---
+# hideKeyboard após CPF costuma jogar o ScrollView no fim do formulário; volta ao topo.
+- scrollUntilVisible:
+    element:
+      text: "Dados do Cliente"
+    direction: UP
+    timeout: 45000
+- tapOn:
+    text: "Selecione"
+    below: "Estado civil *"
+- tapOn: "Solteiro(a)"
+- scrollUntilVisible:
+    element:
+      text: "Selecione"
+    direction: DOWN
+    timeout: 20000
+- tapOn: "Selecione"
+- tapOn: "Masculino"
+- scrollUntilVisible:
+    element:
+      text: "Rua, número, bairro"
+- tapOn: "Rua, número, bairro"
+- inputText: "Rua E2E Maestro 100"
+- tapOn: "Cidade"
+- inputText: "Recife"
+- tapOn: "Online"
+- tapOn:
+    point: "50%, 52%"
+- inputText: "Onibus"
+- tapOn:
+    point: "50%, 58%"
+- inputText: "Praca E2E"
+- tapOn: "Online"
+- tapOn:
+    point: "50%, 66%"
+- inputText: "81999990099"
+- repeat:
+    times: 4
+    commands:
+      - swipe:
+          start: 50%, 70%
+          end: 50%, 35%
+- tapOn:
+    point: "50%, 38%"
+- tapOn:
+    point: "50%, 55%"
+- tapOn:
+    point: "50%, 48%"
+- tapOn:
+    point: "50%, 55%"
+- swipe:
+    start: 50%, 70%
+    end: 50%, 35%
+- tapOn:
+    point: "50%, 32%"
+- tapOn:
+    point: "50%, 58%"
+- tapOn: "Online"
+- scrollUntilVisible:
+    element:
+      text: "Origem do Cliente"
+- tapOn: "Quem indicou?"
+- inputText: "Teste E2E Maestro"
+- tapOn: "DD/MM/AAAA"
+- inputText: "15122026"

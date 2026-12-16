@@ -12,10 +12,11 @@ type Props = {
   options: Option[];
   placeholder?: string;
   searchable?: boolean;
+  testID?: string;
   onChange: (value: string) => void;
 };
 
-export function SelectField({ label, required, value, options, placeholder, searchable, onChange }: Props) {
+export function SelectField({ label, required, value, options, placeholder, searchable, testID, onChange }: Props) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const selected = options.find((option) => option.value === value);
@@ -26,6 +27,8 @@ export function SelectField({ label, required, value, options, placeholder, sear
     <>
       <FieldLabel required={required}>{label}</FieldLabel>
       <Pressable
+        testID={testID}
+        accessibilityLabel={testID ?? label}
         style={styles.input}
         onPress={() => {
           setQuery('');

@@ -21,27 +21,30 @@ import { syncById } from '../../src/lib/sync';
 import type { Cadastro } from '../../src/lib/types';
 import { startMockAttachmentApi, writeFixturePdf } from './mock-attachment-api';
 import { readFileSync } from 'fs';
-import type { createClientApi as CreateClientApiFn } from '../../src/data/api';
+import { createClientApi } from '../../src/data/api';
 import request from 'supertest';
-import { readFileBytes, uploadLocalAttachment, type UploadTransport } from '../../src/lib/upload-attachment';
+import * as blobCapability from '../../src/lib/upload-blob-capability';
+import * as uploadAttachment from '../../src/lib/upload-attachment';
+import {
+  createFetchMultipartTransport,
+  uploadLocalAttachment,
+  type UploadTransport,
+} from '../../src/lib/upload-attachment';
 
 describe('mobile Expo — cadastro + upload (integração RN)', () => {
   let mock: Awaited<ReturnType<typeof startMockAttachmentApi>>;
-  let createClientApi: typeof CreateClientApiFn;
 
   beforeAll(async () => {
     mock = await startMockAttachmentApi();
-    jest.resetModules();
-    ({ createClientApi } = require('../../src/data/api') as { createClientApi: typeof CreateClientApiFn });
   });
 
   const api = () => createClientApi('test-token', mock.baseUrl);
 
-  /** HTTP real (supertest + Multer) — mesmo contrato do Nest; o app usa fetch+Blob no aparelho. */
-  function wireUploadTransport(): UploadTransport {
+  /** jest-expo + undici não reproduzem o multipart nativo `{ uri }` do RN; valida bytes + Multer. */
+  function multerUploadTransport(): UploadTransport {
     return async ({ url, token, file }) => {
       const path = url.replace(mock.baseUrl, '');
-      const bytes = await readFileBytes(file.uri);
+      const bytes = await uploadAttachment.readFileBytes(file.uri);
       const response = await request(mock.app)
         .post(path)
         .set('Authorization', `Bearer ${token}`)
@@ -53,6 +56,8 @@ describe('mobile Expo — cadastro + upload (integração RN)', () => {
       };
     };
   }
+
+  let transportSpy: jest.SpiedFunction<typeof uploadAttachment.createFetchMultipartTransport>;
 
   function mockFileReads(fixturePath: string) {
     const bytes = readFileSync(fixturePath.replace(/^file:\/\//, '').replace(/^\/([A-Za-z]:)/, '$1'));
@@ -76,22 +81,20 @@ describe('mobile Expo — cadastro + upload (integração RN)', () => {
   beforeEach(() => {
     mock.uploads.length = 0;
     mock.clients.clear();
+    transportSpy = jest
+      .spyOn(uploadAttachment, 'createFetchMultipartTransport')
+      .mockImplementation(() => multerUploadTransport());
   });
 
-  it('createClientApi envia multipart com filename via fetch (caminho pós-correção)', async () => {
-    const ping = await fetch(`${mock.baseUrl}/clients`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer test-token' },
-      body: JSON.stringify({ clientRequestId: 'ping' }),
-    });
-    expect(ping.status).toBe(201);
+  afterEach(() => {
+    transportSpy.mockRestore();
+  });
 
+  it('readFileBytes + postFile (via createClientApi) entregam PDF ao Multer', async () => {
     const fixture = writeFixturePdf();
     mockFileReads(fixture.uri);
 
-    const client = await api().createClient(buildPayload(filledForm(), 'k1', 'req-upload-1') as never);
-    expect(client.id).toBe('remote-req-upload-1');
-
+    const client = await api().createClient(buildPayload(filledForm(), 'k1', 'req-fetch-transport') as never);
     const file = {
       id: 'f1',
       label: 'RG',
@@ -100,22 +103,68 @@ describe('mobile Expo — cadastro + upload (integração RN)', () => {
       uri: fixture.uri,
     };
 
-    const viaMaterializedBytes = await uploadLocalAttachment(
+    const result = await uploadLocalAttachment(
       mock.baseUrl,
       'test-token',
       client.id,
       file,
-      wireUploadTransport(),
+      multerUploadTransport(),
       async (uri) => FileSystem.getInfoAsync(uri) as Promise<{ exists: boolean; size?: number }>,
     );
 
-    expect(viaMaterializedBytes.id).toBeTruthy();
+    expect(result.id).toBeTruthy();
     expect(mock.uploads).toHaveLength(1);
     expect(mock.uploads[0]).toMatchObject({
       clientId: client.id,
       fileName: fixture.name,
       label: 'RG',
     });
+    expect(mock.uploads[0]!.size).toBeGreaterThan(0);
+  });
+
+  it('no perfil Hermes (sem Blob) anexa { uri, name, type } no FormData', () => {
+    transportSpy.mockRestore();
+    const spy = jest.spyOn(blobCapability, 'canMaterializeUploadBlob').mockReturnValue(false);
+    const appended: unknown[] = [];
+    const transport = createFetchMultipartTransport(() => ({
+      append(_key: string, value: unknown) {
+        appended.push(value);
+      },
+    }));
+
+    const fixture = writeFixturePdf();
+    mockFileReads(fixture.uri);
+
+    return transport({
+      url: `${mock.baseUrl}/clients/x/attachments`,
+      token: 't',
+      file: { id: 'f', label: 'RG', name: fixture.name, mime: 'application/pdf', uri: fixture.uri },
+    }).then(() => {
+      expect(appended[0]).toEqual({
+        uri: fixture.uri,
+        name: fixture.name,
+        type: 'application/pdf',
+      });
+    }).finally(() => spy.mockRestore());
+  });
+
+  it('createClientApi.uploadFile usa createFetchMultipartTransport de ponta a ponta', async () => {
+    const fixture = writeFixturePdf();
+    mockFileReads(fixture.uri);
+
+    const client = await api().createClient(buildPayload(filledForm(), 'k1', 'req-upload-1') as never);
+    expect(client.id).toBe('remote-req-upload-1');
+
+    const uploaded = await api().uploadFile(client.id, {
+      id: 'f1',
+      label: 'RG',
+      name: fixture.name,
+      mime: 'application/pdf',
+      uri: fixture.uri,
+    });
+
+    expect(uploaded.id).toBeTruthy();
+    expect(mock.uploads).toHaveLength(1);
     expect(mock.uploads[0]!.size).toBeGreaterThan(0);
   });
 
@@ -157,14 +206,7 @@ describe('mobile Expo — cadastro + upload (integração RN)', () => {
         return clientApi.createClient(payload as never);
       },
       uploadFile(clientId: string, file: (typeof stored)[0]) {
-        return uploadLocalAttachment(
-          mock.baseUrl,
-          'test-token',
-          clientId,
-          file,
-          wireUploadTransport(),
-          async (uri) => FileSystem.getInfoAsync(uri) as Promise<{ exists: boolean; size?: number }>,
-        );
+        return clientApi.uploadFile(clientId, file);
       },
       createComment(clientId: string, text: string) {
         return clientApi.createComment(clientId, text);

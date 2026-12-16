@@ -42,6 +42,7 @@ export function TextField({
       <View style={styles.field}>
         <TextInput
           testID={testID}
+          accessibilityLabel={testID ?? label}
           value={value}
           onChangeText={onChangeText}
           placeholder={placeholder}

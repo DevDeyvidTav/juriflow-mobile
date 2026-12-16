@@ -43,6 +43,58 @@ O repositório precisa ser público para o celular baixar o APK pelo link da rel
 npm test
 npm run test:unit
 npm run test:e2e
+npm run test:integration   # jest-expo + API local (Multer)
 ```
 
-Os unitários cobrem máscara, validação, payload e versão. O e2e cobre a fila: offline, envio, resposta perdida, anexo pela metade e cadastro de outro usuário.
+Os unitários cobrem máscara, validação, payload e versão. O e2e cobre a fila: offline, envio, resposta perdida, anexo pela metade e cadastro de outro usuário. A integração cobre `createClientApi`, `syncById` e o formato de anexo no perfil Hermes (sem `Blob`).
+
+### E2E como app instalado (Android)
+
+Para testar **o mesmo APK do campo** (pacote `com.juriflow.cadastro`), não o Expo Go:
+
+1. **Android SDK** com `adb` no PATH e um AVD (ex.: `Pixel_7a_API_35` no Device Manager).
+2. **Maestro**: [instalação](https://maestro.mobile.dev/docs/getting-started/installation).
+3. **Credenciais de teste** — copie `.env.e2e.example` para `.env.e2e` (gitignore) e preencha. Os scripts `e2e:*` carregam esse arquivo automaticamente.
+
+```powershell
+Copy-Item .env.e2e.example .env.e2e
+# edite .env.e2e com TEST_EMAIL e TEST_PASSWORD
+```
+
+**Maestro** (Windows): o instalador oficial é o `maestro.zip` do GitHub; após extrair, o binário fica em `%LOCALAPPDATA%\maestro-cli\maestro\bin` (já adicionado ao PATH do usuário se você rodou o setup pelo agente).
+
+4. **Subir ambiente** (emulador + instalar APK da release + PDF no Download):
+
+```powershell
+cd mobile
+npm run e2e:env
+```
+
+O script baixa o APK da release GitHub (`v` + versão de `app.json`) ou usa `E2E_APK_PATH` se você já tiver o arquivo local.
+
+5. **Rodar a suíte completa** (integração + smoke API + Maestro):
+
+```powershell
+npm run e2e:device
+```
+
+Só Maestro no aparelho já preparado:
+
+```powershell
+maestro test .maestro/cadastro-com-anexo.yaml -e TEST_EMAIL=$env:TEST_EMAIL -e TEST_PASSWORD=$env:TEST_PASSWORD
+```
+
+6. **Celular físico** (USB + depuração): `npm run e2e:env:usb` instala o APK e envia o PDF; depois rode o Maestro como acima.
+
+Se o kanban de teste tiver **campos obrigatórios extras**, edite `.maestro/cadastro-preencher-obrigatorios.yaml`.
+
+Cadastros de teste usam o nome `TESTE MAESTRO E2E` — apague depois no Juriflow/Histórico.
+
+**Expo Go** (`host.exp.exponent`) serve para desenvolvimento com Metro; o E2E de confiança para anexos e SQLite é sempre no **APK instalado**.
+
+**Dicas Maestro (Windows + emulador):**
+
+- Rode `.\scripts\wake-e2e-device.ps1` antes do fluxo (tela bloqueada parece “splash” infinito).
+- Evite `hideKeyboard` entre campos — o BACK pode mandar o app para a home.
+- Com sessão salva, o fluxo espera `Novo cadastro` (login condicional em `.maestro/login.yaml`).
+- No APK **1.0.12+**, use `id: cadastro_name` / `cadastro_cpf` e `field_*` nos demais campos do formulário (mais estável que texto com acento no Maestro).

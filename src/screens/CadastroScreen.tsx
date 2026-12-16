@@ -179,6 +179,7 @@ export function CadastroScreen({ onSaved }: { onSaved: () => void }) {
             field.kind === 'select' ? (
               <SelectField
                 key={field.key}
+                testID={`field_${field.key}`}
                 label={field.label}
                 required={req(field.key)}
                 value={form[field.key]}
@@ -188,7 +189,13 @@ export function CadastroScreen({ onSaved }: { onSaved: () => void }) {
             ) : (
               <TextField
                 key={field.key}
-                testID={field.key === 'name' ? 'cadastro_name' : field.key === 'cpf' ? 'cadastro_cpf' : undefined}
+                testID={
+                  field.key === 'name'
+                    ? 'cadastro_name'
+                    : field.key === 'cpf'
+                      ? 'cadastro_cpf'
+                      : `field_${field.key}`
+                }
                 label={field.label}
                 required={req(field.key)}
                 value={form[field.key]}
@@ -208,6 +215,7 @@ export function CadastroScreen({ onSaved }: { onSaved: () => void }) {
       <Card>
         <SectionTitle>Histórico Previdenciário</SectionTitle>
         <SelectField
+          testID="field_hasINSSRequest"
           label="Já deu entrada no INSS?"
           required={req('hasINSSRequest')}
           value={form.hasINSSRequest}
@@ -218,6 +226,7 @@ export function CadastroScreen({ onSaved }: { onSaved: () => void }) {
           onChange={(value) => setField('hasINSSRequest', value)}
         />
         <SelectField
+          testID="field_hasJusticeRequest"
           label="Já deu entrada na justiça?"
           required={req('hasJusticeRequest')}
           value={form.hasJusticeRequest}
@@ -265,6 +274,7 @@ export function CadastroScreen({ onSaved }: { onSaved: () => void }) {
             field.kind === 'select' ? (
               <SelectField
                 key={field.key}
+                testID={`field_${field.key}`}
                 label={field.label}
                 required={req(field.key)}
                 value={form[field.key]}
@@ -274,6 +284,7 @@ export function CadastroScreen({ onSaved }: { onSaved: () => void }) {
             ) : (
               <TextField
                 key={field.key}
+                testID={`field_${field.key}`}
                 label={field.label}
                 required={req(field.key)}
                 value={form[field.key]}

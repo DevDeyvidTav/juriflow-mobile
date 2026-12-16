@@ -71,9 +71,8 @@ describe('upload de anexos', () => {
   });
 
   it('monta multipart com part de arquivo, filename e documentLabel', async () => {
-    const { canMaterializeUploadBlob, createFetchMultipartTransport } = await import(
-      '../../src/lib/upload-attachment'
-    );
+    const { createFetchMultipartTransport } = await import('../../src/lib/upload-attachment');
+    const { canMaterializeUploadBlob } = await import('../../src/lib/upload-blob-capability');
     const appended: { key: string; value: unknown; filename?: string }[] = [];
     const transport = createFetchMultipartTransport(() => ({
       append(key: string, value: unknown, filename?: string) {
@@ -96,7 +95,7 @@ describe('upload de anexos', () => {
     const filePart = appended.find((row) => row.key === 'file');
     expect(filePart).toBeDefined();
     if (canMaterializeUploadBlob()) {
-      expect(filePart?.value).toBeInstanceOf(Blob);
+      expect(filePart?.value).toEqual(expect.any(Blob));
       expect(filePart?.filename).toBe('rg.pdf');
     } else {
       expect(filePart?.value).toEqual({

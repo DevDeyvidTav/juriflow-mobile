@@ -1,0 +1,10 @@
+appId: com.juriflow.cadastro
+---
+- tapOn:
+    id: login_email
+- inputText: ${TEST_EMAIL}
+- tapOn:
+    id: login_password
+- inputText: ${TEST_PASSWORD}
+- tapOn:
+    id: login_submit

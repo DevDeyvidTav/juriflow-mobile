@@ -1,5 +1,9 @@
+import * as SplashScreen from 'expo-splash-screen';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
+
+void SplashScreen.preventAutoHideAsync();
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { LoginScreen } from './src/screens/LoginScreen';
 import { MainScreen } from './src/screens/MainScreen';
@@ -9,6 +13,13 @@ import { colors } from './src/theme/colors';
 
 function Gate() {
   const { session, loading } = useSession();
+
+  useEffect(() => {
+    if (!loading) {
+      void SplashScreen.hideAsync();
+    }
+  }, [loading]);
+
   if (loading) {
     return (
       <View style={styles.center}>

@@ -1,7 +1,11 @@
 import * as FileSystem from 'expo-file-system/legacy';
 import { ApiError } from './api-error';
+import { canMaterializeUploadBlob } from './upload-blob-capability';
+import { usesNativeMultipartFile } from './upload-platform';
 import { SESSION_EXPIRED_MESSAGE } from './session-messages';
 import type { LocalFile } from './types';
+
+export { canMaterializeUploadBlob } from './upload-blob-capability';
 
 export type UploadTransport = (request: {
   url: string;
@@ -73,28 +77,27 @@ type FormDataLike = {
   append(name: string, value: unknown, filename?: string): void;
 };
 
-/** Hermes/RN não aceita `new Blob([Uint8Array])`; Node e web aceitam. */
-export function canMaterializeUploadBlob(): boolean {
-  if (typeof Blob === 'undefined') return false;
-  try {
-    new Blob([new Uint8Array([1])], { type: 'application/octet-stream' });
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 type ReactNativeFormFile = {
   uri: string;
   name: string;
   type: string;
 };
 
-function uploadFilePart(mime: string, file: LocalFile, bytes: Uint8Array): Blob | ReactNativeFormFile {
-  if (canMaterializeUploadBlob()) {
-    return new Blob([bytes], { type: mime });
-  }
+function nativeFormFile(mime: string, file: LocalFile): ReactNativeFormFile {
   return { uri: file.uri, name: file.name, type: mime };
+}
+
+function uploadFilePart(mime: string, file: LocalFile, bytes: Uint8Array): Blob | File | ReactNativeFormFile {
+  if (usesNativeMultipartFile()) {
+    return nativeFormFile(mime, file);
+  }
+  if (!canMaterializeUploadBlob()) {
+    return { uri: file.uri, name: file.name, type: mime };
+  }
+  if (typeof File !== 'undefined') {
+    return new File([bytes], file.name, { type: mime });
+  }
+  return new Blob([bytes], { type: mime });
 }
 
 /**
@@ -104,13 +107,17 @@ function uploadFilePart(mime: string, file: LocalFile, bytes: Uint8Array): Blob 
 export function createFetchMultipartTransport(formDataFactory: () => FormDataLike = () => new FormData()): UploadTransport {
   return async ({ url, token, file }) => {
     const mime = file.mime || 'application/octet-stream';
-    const bytes = await readFileBytes(file.uri);
-    const part = uploadFilePart(mime, file, bytes);
     const body = formDataFactory();
-    if (part instanceof Blob) {
-      body.append('file', part, file.name);
+    if (usesNativeMultipartFile()) {
+      body.append('file', nativeFormFile(mime, file));
     } else {
-      body.append('file', part);
+      const bytes = await readFileBytes(file.uri);
+      const part = uploadFilePart(mime, file, bytes);
+      if (part instanceof Blob) {
+        body.append('file', part, file.name);
+      } else {
+        body.append('file', part as ReactNativeFormFile);
+      }
     }
     if (file.label?.trim()) {
       body.append('documentLabel', file.label.trim());
