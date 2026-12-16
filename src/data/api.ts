@@ -1,7 +1,8 @@
 import { ApiError } from '../lib/api-error';
 import { withRetry } from '../lib/retry';
 import { SESSION_EXPIRED_MESSAGE } from '../lib/session-messages';
-import { createFetchMultipartTransport, uploadLocalAttachment } from '../lib/upload-attachment';
+import { uploadLocalAttachment } from '../lib/upload-attachment';
+import { pickUploadTransport } from '../lib/upload-expo-transport';
 import { emitUnauthorized } from '../lib/session-events';
 import type { BenefitType, ClientApi, CloudClient, KanbanBoard, LocalFile, Session } from '../lib/types';
 import { readUpdate, type AppUpdate } from '../lib/version';
@@ -128,7 +129,7 @@ async function postFile(
     token,
     clientId,
     file,
-    createFetchMultipartTransport(),
+    pickUploadTransport(),
     getUploadFileInfo,
   );
 }
